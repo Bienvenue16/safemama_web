@@ -8,7 +8,7 @@ import { FeaturePlaceholderComponent } from '../../shared/components/feature-pla
 export const ADMIN_ROUTES: Routes = [
   {
     path: '',
-    title: 'Statistiques générales — SafeMama.AI',
+    title: 'Statistiques générales - SafeMama.AI',
     component: FeaturePlaceholderComponent,
     data: {
       screenCode: '06-01',
@@ -20,7 +20,7 @@ export const ADMIN_ROUTES: Routes = [
   },
   {
     path: 'comptes',
-    title: 'Gestion des comptes — SafeMama.AI',
+    title: 'Gestion des comptes - SafeMama.AI',
     component: FeaturePlaceholderComponent,
     data: {
       screenCode: '06-02',
@@ -32,7 +32,7 @@ export const ADMIN_ROUTES: Routes = [
   },
   {
     path: 'csps',
-    title: 'Gestion des CSPS — SafeMama.AI',
+    title: 'Gestion des CSPS - SafeMama.AI',
     component: FeaturePlaceholderComponent,
     data: {
       screenCode: '06-03',
@@ -44,7 +44,7 @@ export const ADMIN_ROUTES: Routes = [
   },
   {
     path: 'regles-calendrier',
-    title: 'Règles du calendrier CPN — SafeMama.AI',
+    title: 'Règles du calendrier CPN - SafeMama.AI',
     component: FeaturePlaceholderComponent,
     data: {
       screenCode: '06-04',
@@ -56,7 +56,7 @@ export const ADMIN_ROUTES: Routes = [
   },
   {
     path: 'journaux-acces',
-    title: 'Journal des accès — SafeMama.AI',
+    title: 'Journal des accès - SafeMama.AI',
     component: FeaturePlaceholderComponent,
     data: {
       screenCode: '06-05',
@@ -68,7 +68,7 @@ export const ADMIN_ROUTES: Routes = [
   },
   {
     path: 'moderation',
-    title: 'Modération des conseils — SafeMama.AI',
+    title: 'Modération des conseils - SafeMama.AI',
     component: FeaturePlaceholderComponent,
     data: {
       screenCode: '06-06',

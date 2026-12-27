@@ -52,7 +52,7 @@ import { RouterLink } from '@angular/router';
         </div>
 
         <div class="sm-bottom">
-          <span>© 2026 SafeMama.ai — Tous droits réservés</span>
+          <span>© 2026 SafeMama.ai - Tous droits réservés</span>
           <span>Santé · Protection · Bien-être</span>
           <span>
             Assistance :

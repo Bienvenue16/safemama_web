@@ -8,7 +8,7 @@ import { FeaturePlaceholderComponent } from '../../shared/components/feature-pla
 export const PATIENTE_ROUTES: Routes = [
   {
     path: '',
-    title: 'Mon espace — SafeMama.AI',
+    title: 'Mon espace - SafeMama.AI',
     component: FeaturePlaceholderComponent,
     data: {
       screenCode: '03-01',
@@ -20,7 +20,7 @@ export const PATIENTE_ROUTES: Routes = [
   },
   {
     path: 'suivi',
-    title: 'Mon suivi grossesse — SafeMama.AI',
+    title: 'Mon suivi grossesse - SafeMama.AI',
     component: FeaturePlaceholderComponent,
     data: {
       screenCode: '03-01',
@@ -32,7 +32,7 @@ export const PATIENTE_ROUTES: Routes = [
   },
   {
     path: 'chatbot',
-    title: 'Assistant SafeMama — SafeMama.AI',
+    title: 'Assistant SafeMama - SafeMama.AI',
     component: FeaturePlaceholderComponent,
     data: {
       screenCode: '03-02 à 03-06',
@@ -44,7 +44,7 @@ export const PATIENTE_ROUTES: Routes = [
   },
   {
     path: 'conseils',
-    title: 'Conseils validés — SafeMama.AI',
+    title: 'Conseils validés - SafeMama.AI',
     component: FeaturePlaceholderComponent,
     data: {
       screenCode: '03-08',
@@ -56,7 +56,7 @@ export const PATIENTE_ROUTES: Routes = [
   },
   {
     path: 'conseils/:id',
-    title: 'Détail conseil — SafeMama.AI',
+    title: 'Détail conseil - SafeMama.AI',
     component: FeaturePlaceholderComponent,
     data: {
       screenCode: '03-09',
@@ -68,7 +68,7 @@ export const PATIENTE_ROUTES: Routes = [
   },
   {
     path: 'csps',
-    title: 'Mon CSPS — SafeMama.AI',
+    title: 'Mon CSPS - SafeMama.AI',
     component: FeaturePlaceholderComponent,
     data: {
       screenCode: '03-07',

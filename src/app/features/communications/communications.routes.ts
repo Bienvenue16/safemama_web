@@ -2,14 +2,14 @@ import { Routes } from '@angular/router';
 import { FeaturePlaceholderComponent } from '../../shared/components/feature-placeholder/feature-placeholder.component';
 
 /**
- * Routes Communications & Rappels SMS/Vocaux (05-07 — Module 4).
+ * Routes Communications & Rappels SMS/Vocaux (05-07 - Module 4).
  * Partagé entre ADMIN (/admin/communications) et AGENT_SANTE (/agent/communications).
  * Dossier dédié : src/app/features/communications/ (ZONGO Abdrafith).
  */
 export const COMMUNICATIONS_ROUTES: Routes = [
   {
     path: '',
-    title: 'Communications & Rappels — SafeMama.AI',
+    title: 'Communications & Rappels - SafeMama.AI',
     component: FeaturePlaceholderComponent,
     data: {
       screenCode: '05-07',

@@ -1,4 +1,4 @@
-# SafeMama.AI — Frontend Web (`safemama-web`)
+# SafeMama.AI - Frontend Web (`safemama-web`)
 
 Interface web responsive **Angular 22** de la plateforme **SafeMama.AI** (suivi organisationnel de la grossesse, rappels SMS/vocaux, conseils éducatifs validés et orientation CSPS au Burkina Faso).
 
@@ -60,11 +60,11 @@ src/
 
 | Module | Préfixe API | Rôles autorisés |
 |---|---|---|
-| Module 1 — Auth & Admin | `/api/v1/auth/*`, `/api/v1/admin/*` | Public (login), Authentifié, `ADMIN` |
-| Module 2 — Patientes & Suivi | `/api/patientes/*`, `/api/suivi/*` *(sans `/v1`)* | `AGENT_SANTE` |
-| Module 3 — Rendez-vous, Vaccins, ASC | `/api/v1/module3/*` | `ADMIN`, `AGENT_SANTE`, `ASC` |
-| Module 4 — Communications & Rappels | `/api/v1/communications/*`, `/api/v1/admin/communications/*` | `ADMIN`, `AGENT_SANTE` |
-| Module 5 — Chatbot RAG & Conseils | `/api/v1/chatbot/*`, `/api/v1/conseils-educatifs/*` | Authentifié / selon action |
+| Module 1 - Auth & Admin | `/api/v1/auth/*`, `/api/v1/admin/*` | Public (login), Authentifié, `ADMIN` |
+| Module 2 - Patientes & Suivi | `/api/patientes/*`, `/api/suivi/*` *(sans `/v1`)* | `AGENT_SANTE` |
+| Module 3 - Rendez-vous, Vaccins, ASC | `/api/v1/module3/*` | `ADMIN`, `AGENT_SANTE`, `ASC` |
+| Module 4 - Communications & Rappels | `/api/v1/communications/*`, `/api/v1/admin/communications/*` | `ADMIN`, `AGENT_SANTE` |
+| Module 5 - Chatbot RAG & Conseils | `/api/v1/chatbot/*`, `/api/v1/conseils-educatifs/*` | Authentifié / selon action |
 
 ---
 

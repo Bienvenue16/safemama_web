@@ -58,10 +58,6 @@ type LoginMode = 'web' | 'centre';
                 <span>Numéro de téléphone ou e-mail</span>
               </label>
 
-              <p id="identifiant-hint" class="sm-hint">
-                Format accepté : +226 70 12 34 56, 70123456 ou votre adresse e-mail.
-              </p>
-
               <input
                 id="identifiant"
                 name="username"
@@ -76,7 +72,7 @@ type LoginMode = 'web' | 'centre';
                 required
                 placeholder="+226 70 12 34 56"
                 [attr.aria-invalid]="isFieldInvalid('identifiant')"
-                [attr.aria-describedby]="isFieldInvalid('identifiant') ? 'identifiant-hint identifiant-error' : 'identifiant-hint'"
+                [attr.aria-describedby]="isFieldInvalid('identifiant') ? 'identifiant-error' : null"
               />
 
               @if (isFieldInvalid('identifiant')) {
@@ -377,8 +373,8 @@ export class ConnexionComponent {
   );
   protected readonly subtitle = computed(() =>
     this.mode === 'centre'
-      ? 'Espace Agent de santé et Administrateur — votre profil est détecté automatiquement.'
-      : 'Accédez à votre espace SafeMama — votre espace est déterminé par votre compte.'
+      ? 'Espace Agent de santé et Administrateur'
+      : 'Accédez à votre espace SafeMama'
   );
 
   protected readonly showPassword = signal(false);

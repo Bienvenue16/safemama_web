@@ -8,7 +8,7 @@ import { FeaturePlaceholderComponent } from '../../shared/components/feature-pla
 export const AGENT_ROUTES: Routes = [
   {
     path: '',
-    title: 'Tableau de bord Agent de santé — SafeMama.AI',
+    title: 'Tableau de bord Agent de santé - SafeMama.AI',
     component: FeaturePlaceholderComponent,
     data: {
       screenCode: '05-01',
@@ -20,7 +20,7 @@ export const AGENT_ROUTES: Routes = [
   },
   {
     path: 'patientes',
-    title: 'Dossiers patientes — SafeMama.AI',
+    title: 'Dossiers patientes - SafeMama.AI',
     component: FeaturePlaceholderComponent,
     data: {
       screenCode: '05-02',
@@ -32,7 +32,7 @@ export const AGENT_ROUTES: Routes = [
   },
   {
     path: 'patientes/:id',
-    title: 'Fiche patiente — SafeMama.AI',
+    title: 'Fiche patiente - SafeMama.AI',
     component: FeaturePlaceholderComponent,
     data: {
       screenCode: '05-03',
@@ -44,7 +44,7 @@ export const AGENT_ROUTES: Routes = [
   },
   {
     path: 'rendez-vous',
-    title: 'Rendez-vous & Vaccinations — SafeMama.AI',
+    title: 'Rendez-vous & Vaccinations - SafeMama.AI',
     component: FeaturePlaceholderComponent,
     data: {
       screenCode: '05-06',
@@ -56,7 +56,7 @@ export const AGENT_ROUTES: Routes = [
   },
   {
     path: 'assistant-editorial',
-    title: 'Assistant éditorial — SafeMama.AI',
+    title: 'Assistant éditorial - SafeMama.AI',
     component: FeaturePlaceholderComponent,
     data: {
       screenCode: '05-04',
@@ -68,7 +68,7 @@ export const AGENT_ROUTES: Routes = [
   },
   {
     path: 'conseils',
-    title: 'Gestion des conseils — SafeMama.AI',
+    title: 'Gestion des conseils - SafeMama.AI',
     component: FeaturePlaceholderComponent,
     data: {
       screenCode: '05-05',
