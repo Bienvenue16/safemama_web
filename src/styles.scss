@@ -1,0 +1,39 @@
+@use 'styles/tokens';
+@use 'styles/components';
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+  background: var(--sm-bg);
+  color: var(--sm-ink);
+  font-family: var(--sm-font-body);
+  font-size: 15px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  font-family: var(--sm-font-display);
+  letter-spacing: -0.015em;
+  line-height: 1.25;
+}
+
+img {
+  max-width: 100%;
+  display: block;
+}
+
+a {
+  color: var(--sm-teal-dark);
+}

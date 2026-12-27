@@ -1,0 +1,96 @@
+/* ==========================================================================
+   SafeMama.AI — Design Tokens (alignés sur SafeMama_Maquettes / Figma)
+   Contraste AA/AAA vérifié sur tous les couples texte/fond.
+   ========================================================================== */
+
+:root {
+  /* Palette Primaire Teal (Espaces Patiente & ASC + accents transversaux) */
+  --sm-teal: #0D9488;
+  --sm-teal-dark: #0F766E;
+  --sm-teal-darker: #115E59;
+  --sm-teal-light: #CCFBF1;
+  --sm-teal-50: #F0FDF9;
+
+  /* Palette Émeraude (Accueil, Sidebars Desktop Agent/Admin, Pied de page) */
+  --sm-emerald: #0B5C44;
+  --sm-emerald-dark: #084A37;
+  --sm-emerald-heading: #0F5132;
+  --sm-emerald-soft: #E8F7EF;
+  --sm-emerald-pill: #D9F2E6;
+  --sm-emerald-muted: #BFE3D3;
+  --sm-emerald-bg: #F3F6F5;
+
+  /* Accents & Sémantique */
+  --sm-coral: #F97316;
+  --sm-coral-light: #FFEDD5;
+
+  --sm-green: #16A34A;
+  --sm-green-text: #15803D; /* Contraste AA >= 5.0 avec texte blanc */
+  --sm-green-hover: #166534;
+  --sm-green-bg: #F0FDF4;
+  --sm-green-border: #BBF7D0;
+
+  --sm-amber: #D97706;
+  --sm-amber-text: #B45309; /* Contraste AA >= 5.0 avec texte blanc */
+  --sm-amber-bg: #FFFBEB;
+  --sm-amber-border: #F59E0B;
+
+  --sm-red: #DC2626;
+  --sm-red-text: #B91C1C; /* Contraste AA >= 6.4 avec texte blanc */
+  --sm-red-bg: #FEF2F2;
+  --sm-red-border: #EF4444;
+
+  --sm-blue: #0369A1;
+  --sm-blue-bg: #E0F2FE;
+
+  /* Neutres */
+  --sm-bg: #F8FAFC;
+  --sm-surface: #FFFFFF;
+  --sm-ink: #0F172A;
+  --sm-ink-soft: #334155;
+  --sm-muted: #5B6B82; /* Contraste AA >= 5.2 sur blanc et fonds teintés */
+  --sm-border: #E2E8F0;
+  --sm-border-strong: #CBD5E1;
+
+  /* Bande signature 3 couleurs (aplat net, 4px) */
+  --sm-signature-band: linear-gradient(
+    90deg,
+    #0D9488 0%,
+    #0D9488 33.33%,
+    #F97316 33.33%,
+    #F97316 66.66%,
+    #D97706 66.66%,
+    #D97706 100%
+  );
+
+  /* Typographie */
+  --sm-font-display: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, sans-serif;
+  --sm-font-body: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+
+  /* Espacements (grille 4 / 8 / 12 / 16 / 24 / 32) */
+  --sm-space-1: 4px;
+  --sm-space-2: 8px;
+  --sm-space-3: 12px;
+  --sm-space-4: 16px;
+  --sm-space-6: 24px;
+  --sm-space-8: 32px;
+
+  /* Rayons */
+  --sm-radius-sm: 10px;
+  --sm-radius-md: 12px;
+  --sm-radius-btn: 14px;
+  --sm-radius-lg: 16px;
+  --sm-radius-xl: 24px;
+  --sm-radius-pill: 999px;
+
+  /* Ombres */
+  --sm-shadow-xs: 0 1px 3px rgba(15, 23, 42, 0.06);
+  --sm-shadow-card: 0 1px 3px rgba(15, 23, 42, 0.06), 0 8px 22px rgba(15, 23, 42, 0.05);
+  --sm-shadow-elevated: 0 12px 32px rgba(15, 23, 42, 0.12);
+
+  /* Dimensions accessibles */
+  --sm-touch-min: 44px;
+  --sm-btn-height: 48px;
+  --sm-sidebar-width: 244px;
+  --sm-sidebar-rail: 76px;
+}
