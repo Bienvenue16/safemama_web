@@ -1,5 +1,7 @@
-import { Component, computed, inject, signal } from '@angular/core';
-import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { Component, DestroyRef, HostListener, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { filter } from 'rxjs';
 import { ROLE_SHORT_LABELS } from '../../../core/models/auth.models';
 import { AuthService } from '../../../core/services/auth.service';
 import { StatusBadgeComponent } from '../../components/status-badge/status-badge.component';
@@ -22,6 +24,11 @@ interface DesktopNavItem {
     | 'book';
 }
 
+interface BreadcrumbItem {
+  label: string;
+  route: string | null;
+}
+
 const ADMIN_NAV_ITEMS: DesktopNavItem[] = [
   { label: 'Statistiques', route: '/admin', exact: true, icon: 'dashboard' },
   { label: 'Comptes', route: '/admin/comptes', icon: 'users' },
@@ -41,6 +48,19 @@ const AGENT_NAV_ITEMS: DesktopNavItem[] = [
   { label: 'Communications', route: '/agent/communications', icon: 'messages' },
 ];
 
+const SEGMENT_LABELS: Record<string, string> = {
+  comptes: 'Gestion des comptes',
+  csps: 'Centres de santé (CSPS)',
+  'regles-calendrier': 'Règles du calendrier CPN',
+  'journaux-acces': 'Journal des accès',
+  moderation: 'Modération des conseils',
+  communications: 'Communications & Rappels',
+  patientes: 'Dossiers patientes',
+  'rendez-vous': 'Rendez-vous & Vaccinations',
+  'assistant-editorial': 'Assistant éditorial',
+  conseils: 'Gestion des conseils',
+};
+
 @Component({
   selector: 'app-desktop-layout',
   standalone: true,
@@ -48,10 +68,14 @@ const AGENT_NAV_ITEMS: DesktopNavItem[] = [
   template: `
     <a class="skip-link" href="#main-content">Aller au contenu principal</a>
 
-    <div class="desk-page">
+    <div class="desk-viewport">
       <div class="sm-signature-bar" aria-hidden="true"></div>
 
       <div class="desk-shell" [class.desk-shell--rail]="sidebarCollapsed()">
+        @if (mobileMenuOpen()) {
+          <div class="dk-backdrop" (click)="closeMobileMenu()" aria-hidden="true"></div>
+        }
+
         <aside
           class="dk-side"
           [class.dk-side--mobile-open]="mobileMenuOpen()"
@@ -161,64 +185,136 @@ const AGENT_NAV_ITEMS: DesktopNavItem[] = [
 
         <div class="dk-main">
           <header class="dk-top">
-            <button
-              type="button"
-              class="dk-mobile-btn"
-              (click)="toggleMobileMenu()"
-              [attr.aria-expanded]="mobileMenuOpen()"
-              aria-label="Ouvrir ou fermer le menu de navigation"
-            >
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <line x1="3" y1="6" x2="21" y2="6" />
-                <line x1="3" y1="12" x2="21" y2="12" />
-                <line x1="3" y1="18" x2="21" y2="18" />
-              </svg>
-            </button>
+            <div class="dk-top__left">
+              <button
+                type="button"
+                class="dk-mobile-btn"
+                (click)="toggleMobileMenu()"
+                [attr.aria-expanded]="mobileMenuOpen()"
+                aria-label="Ouvrir ou fermer le menu de navigation"
+              >
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <line x1="3" y1="6" x2="21" y2="6" />
+                  <line x1="3" y1="12" x2="21" y2="12" />
+                  <line x1="3" y1="18" x2="21" y2="18" />
+                </svg>
+              </button>
 
-            <div class="dk-top__context">
+              <nav class="dk-breadcrumb" aria-label="Fil d'Ariane">
+                <ol>
+                  @for (crumb of breadcrumbs(); track crumb.label; let isLast = $last) {
+                    <li>
+                      @if (!isLast && crumb.route) {
+                        <a [routerLink]="crumb.route">{{ crumb.label }}</a>
+                        <span class="dk-breadcrumb__sep" aria-hidden="true">/</span>
+                      } @else {
+                        <span aria-current="page" class="dk-breadcrumb__current">{{ crumb.label }}</span>
+                      }
+                    </li>
+                  }
+                </ol>
+              </nav>
+            </div>
+
+            <div class="dk-top__right">
               @if (authService.currentUser()?.cspsNom; as cspsNom) {
                 <span class="dk-csps-pill">{{ cspsNom }}</span>
               }
-              <app-status-badge [tone]="roleBadgeTone()" [dot]="true">
-                {{ roleLabel() }}
-              </app-status-badge>
-            </div>
 
-            <div class="dk-top__actions">
-              <a
-                routerLink="/changer-mot-de-passe"
-                class="dk-top__pwd-link"
-                title="Changer mon mot de passe"
-              >
-                Mot de passe
-              </a>
+              <div class="dk-profile-wrap">
+                <button
+                  type="button"
+                  class="dk-profile-trigger"
+                  (click)="toggleProfileMenu($event)"
+                  [attr.aria-expanded]="profileMenuOpen()"
+                  aria-haspopup="menu"
+                  aria-label="Menu du compte utilisateur"
+                >
+                  <span class="dk-avatar" aria-hidden="true">{{ authService.initials() }}</span>
+                  <span class="dk-user__info">
+                    <strong>{{ authService.fullName() }}</strong>
+                    <span class="dk-user__role">{{ roleLabel() }}</span>
+                  </span>
+                  <svg
+                    class="dk-chevron"
+                    [class.is-open]="profileMenuOpen()"
+                    width="16"
+                    height="16"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2.2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="m6 9 6 6 6-6" />
+                  </svg>
+                </button>
 
-              <div class="dk-vsep" aria-hidden="true"></div>
+                @if (profileMenuOpen()) {
+                  <div class="dk-dropdown" role="menu" (click)="$event.stopPropagation()">
+                    <div class="dk-dropdown__head">
+                      <strong>{{ authService.fullName() }}</strong>
+                      <span>{{ authService.currentUser()?.numeroTelephone }}</span>
+                      <div class="dk-dropdown__badges">
+                        <app-status-badge [tone]="roleBadgeTone()" [dot]="true">
+                          {{ roleLabel() }}
+                        </app-status-badge>
+                      </div>
+                    </div>
 
-              <div class="dk-user">
-                <div class="dk-avatar" aria-hidden="true">{{ authService.initials() }}</div>
-                <div class="dk-user__info">
-                  <strong>{{ authService.fullName() }}</strong>
-                  <span>{{ authService.currentUser()?.numeroTelephone }}</span>
-                </div>
+                    <a
+                      routerLink="/changer-mot-de-passe"
+                      class="dk-dropdown__item"
+                      role="menuitem"
+                      (click)="closeProfileMenu()"
+                    >
+                      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <rect x="3" y="11" width="18" height="11" rx="2" />
+                        <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                      </svg>
+                      <span>Modifier mon mot de passe</span>
+                    </a>
+
+                    <div class="dk-dropdown__sep" role="separator"></div>
+
+                    <button
+                      type="button"
+                      class="dk-dropdown__item dk-dropdown__item--danger"
+                      role="menuitem"
+                      (click)="onLogout()"
+                    >
+                      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                        <polyline points="16 17 21 12 16 7" />
+                        <line x1="21" y1="12" x2="9" y2="12" />
+                      </svg>
+                      <span>Se déconnecter</span>
+                    </button>
+                  </div>
+                }
               </div>
             </div>
           </header>
 
-          <main id="main-content" tabindex="-1" class="dk-body">
-            <router-outlet />
-          </main>
+          <div class="dk-scroll">
+            <main id="main-content" tabindex="-1" class="dk-body">
+              <router-outlet />
+            </main>
+            <app-footer />
+          </div>
         </div>
       </div>
-
-      <app-footer />
     </div>
   `,
   styles: `
-    .desk-page {
-      min-height: 100dvh;
+    /* App-shell verrouillé sur la hauteur de l'écran : sidebar et header fixes */
+    .desk-viewport {
+      height: 100dvh;
       display: flex;
       flex-direction: column;
+      overflow: hidden;
       background: var(--sm-emerald-bg);
     }
 
@@ -226,17 +322,26 @@ const AGENT_NAV_ITEMS: DesktopNavItem[] = [
       flex: 1;
       display: flex;
       min-height: 0;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .dk-backdrop {
+      display: none;
     }
 
     .dk-side {
       width: var(--sm-sidebar-width);
       flex: none;
+      height: 100%;
       background: linear-gradient(180deg, var(--sm-emerald) 0%, var(--sm-emerald-dark) 100%);
       color: #E6F4EE;
       display: flex;
       flex-direction: column;
-      padding: 20px 14px 16px;
+      padding: 18px 14px 14px;
+      overflow-y: auto;
       transition: width 0.2s ease;
+      z-index: 30;
     }
 
     .dk-brand {
@@ -245,14 +350,15 @@ const AGENT_NAV_ITEMS: DesktopNavItem[] = [
       align-items: center;
       text-align: center;
       gap: 6px;
-      padding: 4px 0 18px;
+      padding: 4px 0 16px;
       border-bottom: 1px solid rgba(255, 255, 255, 0.14);
-      margin-bottom: 14px;
+      margin-bottom: 12px;
+      flex-shrink: 0;
     }
 
     .dk-brand__full {
       width: 100%;
-      max-width: 176px;
+      max-width: 170px;
       height: auto;
       border-radius: 10px;
     }
@@ -273,6 +379,8 @@ const AGENT_NAV_ITEMS: DesktopNavItem[] = [
       display: flex;
       flex-direction: column;
       gap: 4px;
+      flex: 1;
+      overflow-y: auto;
     }
 
     .dk-nav__link {
@@ -286,6 +394,7 @@ const AGENT_NAV_ITEMS: DesktopNavItem[] = [
       font-size: 14px;
       font-weight: 600;
       text-decoration: none;
+      flex-shrink: 0;
       transition: background-color 0.15s ease, color 0.15s ease;
 
       &:hover {
@@ -313,8 +422,9 @@ const AGENT_NAV_ITEMS: DesktopNavItem[] = [
     }
 
     .dk-foot {
-      margin-top: auto;
-      padding-top: 14px;
+      flex-shrink: 0;
+      margin-top: 12px;
+      padding-top: 12px;
       border-top: 1px solid rgba(255, 255, 255, 0.14);
       display: flex;
       flex-direction: column;
@@ -353,7 +463,6 @@ const AGENT_NAV_ITEMS: DesktopNavItem[] = [
       }
     }
 
-    /* Mode rail replié (écrans desktop >= 901px) */
     @media (min-width: 901px) {
       .desk-shell--rail .dk-side {
         width: var(--sm-sidebar-rail);
@@ -378,19 +487,32 @@ const AGENT_NAV_ITEMS: DesktopNavItem[] = [
     .dk-main {
       flex: 1;
       min-width: 0;
+      height: 100%;
       display: flex;
       flex-direction: column;
+      overflow: hidden;
     }
 
+    /* Header fixe en haut de la zone principale */
     .dk-top {
+      flex: none;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 16px;
-      min-height: 68px;
-      padding: 10px 28px;
+      min-height: 66px;
+      padding: 8px 28px;
       background: #ffffff;
-      border-bottom: 1px solid #E5ECE9;
+      border-bottom: 1px solid #E2EBE7;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.04);
+      z-index: 25;
+    }
+
+    .dk-top__left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
     }
 
     .dk-mobile-btn {
@@ -403,17 +525,58 @@ const AGENT_NAV_ITEMS: DesktopNavItem[] = [
       color: var(--sm-emerald);
       place-items: center;
       cursor: pointer;
+      flex-shrink: 0;
     }
 
-    .dk-top__context {
+    .dk-breadcrumb ol {
+      list-style: none;
+      margin: 0;
+      padding: 0;
       display: flex;
       align-items: center;
-      gap: 10px;
       flex-wrap: wrap;
+      gap: 6px;
+      font-size: 14px;
+    }
+
+    .dk-breadcrumb li {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .dk-breadcrumb a {
+      color: var(--sm-muted);
+      font-weight: 600;
+      text-decoration: none;
+      padding: 4px 6px;
+      border-radius: 6px;
+
+      &:hover {
+        color: var(--sm-emerald);
+        background: var(--sm-emerald-soft);
+      }
+    }
+
+    .dk-breadcrumb__sep {
+      color: #94A3B8;
+      font-size: 13px;
+    }
+
+    .dk-breadcrumb__current {
+      color: var(--sm-ink);
+      font-weight: 700;
+    }
+
+    .dk-top__right {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-shrink: 0;
     }
 
     .dk-csps-pill {
-      padding: 5px 12px;
+      padding: 6px 12px;
       border-radius: 999px;
       background: var(--sm-emerald-soft);
       color: var(--sm-emerald);
@@ -421,73 +584,155 @@ const AGENT_NAV_ITEMS: DesktopNavItem[] = [
       font-weight: 700;
     }
 
-    .dk-top__actions {
-      display: flex;
-      align-items: center;
-      gap: 14px;
-      margin-left: auto;
+    /* Menu profil utilisateur déroulant */
+    .dk-profile-wrap {
+      position: relative;
     }
 
-    .dk-top__pwd-link {
+    .dk-profile-trigger {
       display: inline-flex;
       align-items: center;
-      min-height: 44px;
-      padding: 0 10px;
-      border-radius: 10px;
-      font-size: 13px;
-      font-weight: 600;
-      color: var(--sm-teal-dark);
-      text-decoration: none;
+      gap: 10px;
+      min-height: 46px;
+      padding: 4px 10px 4px 6px;
+      border-radius: 999px;
+      border: 1px solid var(--sm-border);
+      background: #F8FBFA;
+      cursor: pointer;
+      font-family: inherit;
+      text-align: left;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
 
       &:hover {
-        background: var(--sm-teal-50);
+        background: var(--sm-emerald-soft);
+        border-color: #B7E4CE;
       }
     }
 
-    .dk-vsep {
-      width: 1px;
-      height: 32px;
-      background: #E5ECE9;
-    }
-
-    .dk-user {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
-
     .dk-avatar {
-      width: 42px;
-      height: 42px;
+      width: 36px;
+      height: 36px;
       border-radius: 50%;
       background: linear-gradient(135deg, var(--sm-emerald), var(--sm-green));
       color: #ffffff;
       display: grid;
       place-items: center;
       font-weight: 800;
-      font-size: 14px;
+      font-size: 13px;
       flex-shrink: 0;
     }
 
     .dk-user__info {
       display: flex;
       flex-direction: column;
+      line-height: 1.2;
 
       strong {
-        font-size: 14px;
+        font-size: 13px;
         color: var(--sm-ink);
-        line-height: 1.25;
-      }
-
-      span {
-        font-size: 12px;
-        color: var(--sm-muted);
       }
     }
 
-    .dk-body {
+    .dk-user__role {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--sm-muted);
+    }
+
+    .dk-chevron {
+      color: var(--sm-muted);
+      transition: transform 0.15s ease;
+
+      &.is-open {
+        transform: rotate(180deg);
+      }
+    }
+
+    .dk-dropdown {
+      position: absolute;
+      top: calc(100% + 8px);
+      right: 0;
+      width: 260px;
+      background: #ffffff;
+      border: 1px solid var(--sm-border);
+      border-radius: 14px;
+      box-shadow: var(--sm-shadow-elevated);
+      padding: 8px;
+      z-index: 60;
+    }
+
+    .dk-dropdown__head {
+      padding: 10px 12px 12px;
+      border-bottom: 1px solid var(--sm-border);
+      margin-bottom: 6px;
+
+      strong {
+        display: block;
+        font-size: 14px;
+        color: var(--sm-ink);
+      }
+
+      span {
+        display: block;
+        font-size: 12px;
+        color: var(--sm-muted);
+        margin-top: 2px;
+      }
+    }
+
+    .dk-dropdown__badges {
+      margin-top: 8px;
+    }
+
+    .dk-dropdown__item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+      min-height: 44px;
+      padding: 0 12px;
+      border: 0;
+      border-radius: 10px;
+      background: transparent;
+      color: var(--sm-ink);
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+      text-align: left;
+
+      &:hover {
+        background: #F1F5F9;
+      }
+    }
+
+    .dk-dropdown__item--danger {
+      color: var(--sm-red-text);
+
+      &:hover {
+        background: var(--sm-red-bg);
+      }
+    }
+
+    .dk-dropdown__sep {
+      height: 1px;
+      background: var(--sm-border);
+      margin: 6px 4px;
+    }
+
+    /* Seule cette zone défile verticalement */
+    .dk-scroll {
       flex: 1;
-      padding: 24px 28px 32px;
+      min-height: 0;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .dk-body {
+      flex: 1 0 auto;
+      padding: 24px 28px 36px;
       max-width: 1320px;
       width: 100%;
 
@@ -497,48 +742,65 @@ const AGENT_NAV_ITEMS: DesktopNavItem[] = [
     }
 
     @media (max-width: 900px) {
-      .desk-shell {
-        flex-direction: column;
-      }
-
       .dk-mobile-btn {
         display: grid;
       }
 
+      .dk-backdrop {
+        display: block;
+        position: fixed;
+        inset: 0;
+        background: rgba(15, 23, 42, 0.45);
+        z-index: 35;
+      }
+
       .dk-side {
-        display: none;
-        width: 100%;
-        padding: 14px;
+        position: fixed;
+        top: 0;
+        bottom: 0;
+        left: 0;
+        width: 268px;
+        transform: translateX(-100%);
+        transition: transform 0.2s ease;
+        z-index: 40;
       }
 
       .dk-side--mobile-open {
-        display: flex;
+        transform: translateX(0);
       }
 
-      .dk-brand,
       .dk-foot__toggle {
         display: none;
       }
 
       .dk-top {
-        padding: 10px 14px;
+        padding: 8px 14px;
       }
 
-      .dk-user__info,
-      .dk-vsep {
+      .dk-csps-pill,
+      .dk-user__info {
         display: none;
       }
 
+      .dk-profile-trigger {
+        padding: 4px 8px 4px 4px;
+      }
+
       .dk-body {
-        padding: 18px 14px 24px;
+        padding: 18px 14px 28px;
       }
     }
   `,
 })
 export class DesktopLayoutComponent {
   protected readonly authService = inject(AuthService);
+  private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
+
   protected readonly sidebarCollapsed = signal(false);
   protected readonly mobileMenuOpen = signal(false);
+  protected readonly profileMenuOpen = signal(false);
+  protected readonly currentUrl = signal(this.router.url);
 
   protected readonly navItems = computed<DesktopNavItem[]>(() =>
     this.authService.userRole() === 'ADMIN' ? ADMIN_NAV_ITEMS : AGENT_NAV_ITEMS
@@ -559,6 +821,58 @@ export class DesktopLayoutComponent {
     this.authService.userRole() === 'ADMIN' ? 'red' : 'emerald'
   );
 
+  protected readonly breadcrumbs = computed<BreadcrumbItem[]>(() => {
+    const cleanUrl = this.currentUrl().split('?')[0].split('#')[0];
+    const parts = cleanUrl.split('/').filter(Boolean);
+    const isAdmin = this.authService.userRole() === 'ADMIN';
+    const rootRoute = isAdmin ? '/admin' : '/agent';
+    const rootLabel = isAdmin ? 'Administration' : 'Agent de santé';
+
+    if (parts.length <= 1) {
+      return [
+        { label: rootLabel, route: rootRoute },
+        { label: isAdmin ? 'Statistiques générales' : 'Tableau de bord', route: null },
+      ];
+    }
+
+    const crumbs: BreadcrumbItem[] = [{ label: rootLabel, route: rootRoute }];
+    let acc = rootRoute;
+    for (let i = 1; i < parts.length; i++) {
+      const seg = parts[i];
+      acc += `/${seg}`;
+      const isLast = i === parts.length - 1;
+      const mapped = SEGMENT_LABELS[seg] ?? (seg.match(/^\d+$/) ? `Dossier #${seg}` : seg);
+      crumbs.push({ label: mapped, route: isLast ? null : acc });
+    }
+    return crumbs;
+  });
+
+  constructor() {
+    this.router.events
+      .pipe(
+        filter((e): e is NavigationEnd => e instanceof NavigationEnd),
+        takeUntilDestroyed(this.destroyRef)
+      )
+      .subscribe((e) => {
+        this.currentUrl.set(e.urlAfterRedirects);
+        this.profileMenuOpen.set(false);
+        this.mobileMenuOpen.set(false);
+      });
+  }
+
+  @HostListener('document:click')
+  protected onDocumentClick(): void {
+    if (this.profileMenuOpen()) {
+      this.profileMenuOpen.set(false);
+    }
+  }
+
+  @HostListener('document:keydown.escape')
+  protected onEscapeKey(): void {
+    this.profileMenuOpen.set(false);
+    this.mobileMenuOpen.set(false);
+  }
+
   protected toggleSidebar(): void {
     this.sidebarCollapsed.update((collapsed) => !collapsed);
   }
@@ -571,7 +885,17 @@ export class DesktopLayoutComponent {
     this.mobileMenuOpen.set(false);
   }
 
+  protected toggleProfileMenu(event: Event): void {
+    event.stopPropagation();
+    this.profileMenuOpen.update((open) => !open);
+  }
+
+  protected closeProfileMenu(): void {
+    this.profileMenuOpen.set(false);
+  }
+
   protected onLogout(): void {
+    this.profileMenuOpen.set(false);
     this.authService.logout('/connexion-centre');
   }
 }
