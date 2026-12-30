@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal, ViewChild, ElementRef, HostListener } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
@@ -142,7 +142,15 @@ type LoginMode = 'web' | 'centre';
                 <span>Se souvenir de moi</span>
               </label>
 
-              <span class="lg-forgot">Mot de passe oublié ? Contactez le CSPS</span>
+              <button
+                #forgotBtn
+                type="button"
+                class="lg-forgot"
+                aria-haspopup="dialog"
+                (click)="openResetDialog()"
+              >
+                Mot de passe oublié ?
+              </button>
             </div>
 
             <button
@@ -176,6 +184,62 @@ type LoginMode = 'web' | 'centre';
             </p>
           </div>
         </section>
+
+        @if (resetDialogOpen()) {
+          <div class="reset-overlay" (click)="closeResetDialog()">
+            <div
+              #resetModal
+              class="reset-modal"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="reset-title"
+              tabindex="-1"
+              (click)="$event.stopPropagation()"
+            >
+              <div class="reset-modal__header">
+                <div class="reset-modal__icon" aria-hidden="true">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="3" y="11" width="18" height="11" rx="2" />
+                    <path d="M7 11V7a5 5 0 0 1 9.9-1" />
+                  </svg>
+                </div>
+                <div class="reset-modal__header-text">
+                  <h2 id="reset-title" class="reset-modal__title">Mot de passe oublié</h2>
+                  <p class="reset-modal__subtitle">Votre compte sera réinitialisé par votre CSPS</p>
+                </div>
+                <button
+                  type="button"
+                  class="reset-modal__close"
+                  aria-label="Fermer la boîte de dialogue"
+                  (click)="closeResetDialog()"
+                >
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <line x1="18" y1="6" x2="6" y2="18" />
+                    <line x1="6" y1="6" x2="18" y2="18" />
+                  </svg>
+                </button>
+              </div>
+
+              <div class="reset-modal__body reset-success" role="status" aria-live="polite">
+                <div class="reset-modal__body-text">
+                  <h3 class="reset-success__title">Réinitialisation via votre CSPS</h3>
+                  <p class="reset-success__note">
+                    Le backend SafeMama n'expose pas encore d'endpoint de réinitialisation en ligne.
+                    Contactez votre CSPS pour demander la réinitialisation de votre mot de passe —
+                    il vous enverra un nouveau à la première connexion.
+                  </p>
+                </div>
+              </div>
+
+              <div class="reset-modal__actions">
+                <button type="button" class="sm-btn sm-btn-primary sm-btn-block" (click)="closeResetDialog()">
+                  Fermer
+                </button>
+              </div>
+            </div>
+          </div>
+        }
+
       </main>
 
       <app-footer />
@@ -309,8 +373,181 @@ type LoginMode = 'web' | 'centre';
     }
 
     .lg-forgot {
+      background: none;
+      border: 0;
+      padding: 0;
+      font-family: inherit;
+      cursor: pointer;
+      color: var(--sm-teal-dark);
+      font-size: 13px;
+      font-weight: 600;
+      min-height: 44px;
+      display: inline-flex;
+      align-items: center;
+      border-radius: 8px;
+
+      &:hover {
+        text-decoration: underline;
+      }
+
+      &:focus-visible {
+        outline: 2px solid var(--sm-teal-dark);
+        outline-offset: 2px;
+      }
+    }
+
+    .reset-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: rgba(15, 23, 42, 0.55);
+      backdrop-filter: blur(2px);
+      animation: reset-fade-in 0.18s ease-out;
+    }
+
+    @keyframes reset-fade-in {
+      from {
+        opacity: 0;
+      }
+      to {
+        opacity: 1;
+      }
+    }
+
+    .reset-modal {
+      width: 100%;
+      max-width: 460px;
+      max-height: calc(100dvh - 40px);
+      overflow-y: auto;
+      background: #ffffff;
+      border: 1px solid var(--sm-border);
+      border-radius: var(--sm-radius-lg);
+      box-shadow: 0 28px 70px rgba(15, 23, 42, 0.28);
+      animation: reset-pop-in 0.22s ease-out;
+
+      &:focus {
+        outline: none;
+      }
+    }
+
+    @keyframes reset-pop-in {
+      from {
+        opacity: 0;
+        transform: translateY(10px) scale(0.98);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    .reset-modal__header {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 22px 20px 14px;
+      border-bottom: 1px solid var(--sm-border);
+    }
+
+    .reset-modal__icon {
+      flex-shrink: 0;
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: #ecfdf5;
+      border: 1px solid #a7f3d0;
+      color: var(--sm-emerald-heading);
+      display: grid;
+      place-items: center;
+    }
+
+    .reset-modal__header-text {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .reset-modal__title {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--sm-emerald-heading);
+      line-height: 1.25;
+    }
+
+    .reset-modal__subtitle {
+      margin: 3px 0 0;
+      font-size: 12.5px;
       color: var(--sm-muted);
-      font-size: 12px;
+    }
+
+    .reset-modal__close {
+      flex-shrink: 0;
+      width: 40px;
+      height: 40px;
+      border: 0;
+      border-radius: 10px;
+      background: transparent;
+      color: var(--sm-muted);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease;
+
+      &:hover {
+        background: #f1f5f9;
+        color: var(--sm-ink);
+      }
+
+      &:focus-visible {
+        outline: 2px solid var(--sm-teal-dark);
+        outline-offset: 2px;
+      }
+    }
+
+    .reset-modal__body {
+      padding: 18px 20px 4px;
+    }
+
+    .reset-modal__actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      padding: 16px 20px 20px;
+    }
+
+    .reset-success {
+      padding: 26px 24px 10px;
+    }
+
+    .reset-success__title {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--sm-ink);
+    }
+
+    .reset-modal__body-text {
+      text-align: left;
+
+      .reset-success__note {
+        margin-top: 10px;
+      }
+    }
+
+    .reset-success__note {
+      margin: 12px 0 0;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: #f0fdfa;
+      border: 1px solid #99f6e4;
+      font-size: 12.5px;
+      line-height: 1.5;
+      color: var(--sm-teal-dark);
+      text-align: left;
     }
 
     .lg-submit {
@@ -347,6 +584,18 @@ type LoginMode = 'web' | 'centre';
     }
 
     @media (max-width: 560px) {
+      .reset-overlay {
+        padding: 14px;
+      }
+
+      .reset-modal__actions {
+        flex-direction: column-reverse;
+
+        .sm-btn {
+          width: 100%;
+        }
+      }
+
       .lg-wrap {
         padding: 24px 16px;
       }
@@ -443,6 +692,42 @@ export class ConnexionComponent {
           this.apiError.set(parsed.message);
         },
       });
+  }
+
+  @ViewChild('resetModal') private readonly resetModalRef?: ElementRef<HTMLElement>;
+  @ViewChild('forgotBtn') private readonly forgotBtnRef?: ElementRef<HTMLButtonElement>;
+
+  protected readonly resetDialogOpen = signal(false);
+
+  /**
+   * Ouvre la boîte de dialogue « Mot de passe oublié » — aucun appel réseau.
+   * Le CSPS gère la réinitialisation (backend non exposé).
+   */
+  protected openResetDialog(): void {
+    this.resetDialogOpen.set(true);
+    setTimeout(() => this.focusResetTarget());
+  }
+
+  protected closeResetDialog(): void {
+    this.resetDialogOpen.set(false);
+    // Restaure le focus sur le déclencheur pour l'accessibilité clavier
+    setTimeout(() => this.forgotBtnRef?.nativeElement.focus());
+  }
+
+  @HostListener('document:keydown.escape')
+  protected onEscapeKey(): void {
+    if (this.resetDialogOpen()) {
+      this.closeResetDialog();
+    }
+  }
+
+  private focusResetTarget(): void {
+    const modal = this.resetModalRef?.nativeElement;
+    if (!modal) {
+      return;
+    }
+    const focusable = modal.querySelector('.reset-modal__actions .sm-btn');
+    (focusable as HTMLElement | null)?.focus({ preventScroll: true });
   }
 
   private resolvePostLoginRedirect(role: Role): string {
