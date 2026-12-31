@@ -21,10 +21,9 @@ interface WebBreadcrumbItem {
 
 const PATIENTE_NAV: WebNavItem[] = [
   { label: 'Accueil', route: '/patiente', exact: true, icon: 'home' },
-  { label: 'Mon suivi', route: '/patiente/suivi', icon: 'calendar' },
   { label: 'Assistant', route: '/patiente/chatbot', icon: 'chat' },
+  { label: 'Historique', route: '/patiente/historique', icon: 'calendar' },
   { label: 'Conseils', route: '/patiente/conseils', icon: 'book' },
-  { label: 'Mon CSPS', route: '/patiente/csps', icon: 'csps' },
 ];
 
 const ASC_NAV: WebNavItem[] = [
@@ -34,10 +33,9 @@ const ASC_NAV: WebNavItem[] = [
 ];
 
 const WEB_SEGMENTS: Record<string, string> = {
-  suivi: 'Mon suivi grossesse',
   chatbot: 'Assistant SafeMama',
+  historique: 'Historique',
   conseils: 'Conseils validés',
-  csps: 'Mon CSPS',
   relances: 'Relances terrain',
 };
 

@@ -103,7 +103,9 @@ export type TypeEvenementAcces =
   | 'COMMUNICATION_PROGRAMMED'
   | 'PROVIDER_FALLBACK_TRIGGERED'
   | 'PROVIDER_INCIDENT_RESOLVED'
-  | 'CRITICAL_ALERT_CALL_TRIGGERED';
+  | 'CRITICAL_ALERT_CALL_TRIGGERED'
+  | 'PASSWORD_RESET_REQUESTED'
+  | 'PASSWORD_RESET_COMPLETED';
 
 export interface JournalAcces {
   id: number;
@@ -155,6 +157,8 @@ export const TYPE_EVENEMENT_LABELS: Record<TypeEvenementAcces, string> = {
   PROVIDER_FALLBACK_TRIGGERED: 'Basculement secours SMS',
   PROVIDER_INCIDENT_RESOLVED: 'Incident fournisseur résolu',
   CRITICAL_ALERT_CALL_TRIGGERED: 'Appel alerte critique',
+  PASSWORD_RESET_REQUESTED: 'Demande de réinitialisation de mot de passe',
+  PASSWORD_RESET_COMPLETED: 'Réinitialisation de mot de passe terminée',
 };
 
 export const CATEGORIES_CONSEILS = [
