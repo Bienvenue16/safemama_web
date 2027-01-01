@@ -8,6 +8,9 @@ import {
   ChangePasswordRequest,
   LoginRequest,
   LoginResponse,
+  ResetPasswordConfirmRequest,
+  ResetPasswordRequest,
+  ResetPasswordResponse,
   Role,
   UserProfile,
   getLoginRouteForRole,
@@ -78,6 +81,22 @@ export class AuthService {
 
   changePassword(payload: ChangePasswordRequest): Observable<void> {
     return this.http.post<void>(`${this.authUrl}/change-password`, payload);
+  }
+
+  requestPasswordReset(payload: ResetPasswordRequest): Observable<ResetPasswordResponse> {
+    return this.http.post<ResetPasswordResponse>(
+      `${this.authUrl}/reset-password/request`,
+      payload
+    );
+  }
+
+  confirmPasswordReset(
+    payload: ResetPasswordConfirmRequest
+  ): Observable<ResetPasswordResponse> {
+    return this.http.post<ResetPasswordResponse>(
+      `${this.authUrl}/reset-password/confirm`,
+      payload
+    );
   }
 
   logout(redirectTo?: string): void {

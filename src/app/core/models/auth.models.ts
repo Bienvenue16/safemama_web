@@ -37,6 +37,19 @@ export interface ChangePasswordRequest {
   nouveauMotDePasse: string;
 }
 
+export interface ResetPasswordRequest {
+  identifiant: string;
+}
+
+export interface ResetPasswordConfirmRequest {
+  token: string;
+  nouveauMotDePasse: string;
+}
+
+export interface ResetPasswordResponse {
+  message: string;
+}
+
 export interface ApiErrorResponse {
   timestamp: string;
   status: number;

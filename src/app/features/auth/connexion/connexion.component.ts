@@ -205,7 +205,13 @@ type LoginMode = 'web' | 'centre';
                 </div>
                 <div class="reset-modal__header-text">
                   <h2 id="reset-title" class="reset-modal__title">Mot de passe oublié</h2>
-                  <p class="reset-modal__subtitle">Votre compte sera réinitialisé par votre CSPS</p>
+                  <p class="reset-modal__subtitle">
+                    @if (resetStep() === 'confirm') {
+                      Saisissez votre code et choisissez un nouveau mot de passe
+                    } @else {
+                      Demandez une réinitialisation sécurisée de votre compte
+                    }
+                  </p>
                 </div>
                 <button
                   type="button"
@@ -220,22 +226,109 @@ type LoginMode = 'web' | 'centre';
                 </button>
               </div>
 
-              <div class="reset-modal__body reset-success" role="status" aria-live="polite">
-                <div class="reset-modal__body-text">
-                  <h3 class="reset-success__title">Réinitialisation via votre CSPS</h3>
-                  <p class="reset-success__note">
-                    Le backend SafeMama n'expose pas encore d'endpoint de réinitialisation en ligne.
-                    Contactez votre CSPS pour demander la réinitialisation de votre mot de passe —
-                    il vous enverra un nouveau à la première connexion.
-                  </p>
+              @if (resetError(); as rErr) {
+                <div class="sm-alert sm-alert-danger reset-alert" role="alert">
+                  <span>{{ rErr }}</span>
                 </div>
-              </div>
+              }
 
-              <div class="reset-modal__actions">
-                <button type="button" class="sm-btn sm-btn-primary sm-btn-block" (click)="closeResetDialog()">
-                  Fermer
-                </button>
-              </div>
+              @if (resetInfo(); as rInfo) {
+                <div class="sm-alert sm-alert-success reset-alert" role="status">
+                  <span>{{ rInfo }}</span>
+                </div>
+              }
+
+              @if (resetStep() === 'request') {
+                <form [formGroup]="resetRequestForm" (ngSubmit)="submitResetRequest()" novalidate>
+                  <div class="sm-field">
+                    <label class="sm-label" for="reset-identifiant">Numéro de téléphone ou e-mail</label>
+                    <input
+                      id="reset-identifiant"
+                      type="text"
+                      class="sm-input"
+                      formControlName="identifiant"
+                      autocomplete="username"
+                      required
+                      placeholder="+226 70 12 34 56"
+                    />
+                  </div>
+
+                  <div class="reset-modal__actions">
+                    <button
+                      type="button"
+                      class="sm-btn sm-btn-ghost sm-btn-sm"
+                      (click)="switchToConfirmStep()"
+                    >
+                      J'ai déjà un jeton
+                    </button>
+                    <button
+                      type="submit"
+                      class="sm-btn sm-btn-primary sm-btn-sm"
+                      [disabled]="resetSubmitting()"
+                    >
+                      @if (resetSubmitting()) {
+                        <span class="sm-spinner" aria-hidden="true"></span>
+                        <span>Envoi...</span>
+                      } @else {
+                        <span>Demander la réinitialisation</span>
+                      }
+                    </button>
+                  </div>
+                </form>
+              } @else {
+                <form [formGroup]="resetConfirmForm" (ngSubmit)="submitResetConfirm()" novalidate>
+                  <div class="sm-field">
+                    <label class="sm-label" for="reset-token">Jeton de réinitialisation</label>
+                    <input
+                      id="reset-token"
+                      type="text"
+                      class="sm-input"
+                      formControlName="token"
+                      required
+                      placeholder="Collez le jeton reçu"
+                    />
+                  </div>
+
+                  <div class="sm-field">
+                    <label class="sm-label" for="reset-new-pwd">Nouveau mot de passe</label>
+                    <p id="reset-pwd-hint" class="sm-hint">
+                      8 caractères minimum avec 1 majuscule, 1 minuscule et 1 chiffre.
+                    </p>
+                    <input
+                      id="reset-new-pwd"
+                      type="password"
+                      class="sm-input"
+                      formControlName="nouveauMotDePasse"
+                      autocomplete="new-password"
+                      aria-describedby="reset-pwd-hint"
+                      required
+                      placeholder="Nouveau mot de passe"
+                    />
+                  </div>
+
+                  <div class="reset-modal__actions">
+                    <button
+                      type="button"
+                      class="sm-btn sm-btn-ghost sm-btn-sm"
+                      (click)="switchToRequestStep()"
+                    >
+                      Retour
+                    </button>
+                    <button
+                      type="submit"
+                      class="sm-btn sm-btn-primary sm-btn-sm"
+                      [disabled]="resetSubmitting()"
+                    >
+                      @if (resetSubmitting()) {
+                        <span class="sm-spinner" aria-hidden="true"></span>
+                        <span>Validation...</span>
+                      } @else {
+                        <span>Réinitialiser le mot de passe</span>
+                      }
+                    </button>
+                  </div>
+                </form>
+              }
             </div>
           </div>
         }
@@ -583,6 +676,10 @@ type LoginMode = 'web' | 'centre';
       font-size: 13px;
     }
 
+    .reset-alert {
+      margin-bottom: 14px;
+    }
+
     @media (max-width: 560px) {
       .reset-overlay {
         padding: 14px;
@@ -698,20 +795,100 @@ export class ConnexionComponent {
   @ViewChild('forgotBtn') private readonly forgotBtnRef?: ElementRef<HTMLButtonElement>;
 
   protected readonly resetDialogOpen = signal(false);
+  protected readonly resetStep = signal<'request' | 'confirm'>('request');
+  protected readonly resetSubmitting = signal(false);
+  protected readonly resetError = signal<string | null>(null);
+  protected readonly resetInfo = signal<string | null>(null);
 
-  /**
-   * Ouvre la boîte de dialogue « Mot de passe oublié » — aucun appel réseau.
-   * Le CSPS gère la réinitialisation (backend non exposé).
-   */
+  protected readonly resetRequestForm = this.fb.nonNullable.group({
+    identifiant: ['', [Validators.required]],
+  });
+
+  protected readonly resetConfirmForm = this.fb.nonNullable.group({
+    token: ['', [Validators.required]],
+    nouveauMotDePasse: [
+      '',
+      [Validators.required, Validators.pattern(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,128}$/)],
+    ],
+  });
+
   protected openResetDialog(): void {
+    this.resetStep.set('request');
+    this.resetError.set(null);
+    this.resetInfo.set(null);
+    const currentIdentifiant = this.form.controls.identifiant.value.trim();
+    this.resetRequestForm.reset({ identifiant: currentIdentifiant });
+    this.resetConfirmForm.reset({ token: '', nouveauMotDePasse: '' });
     this.resetDialogOpen.set(true);
     setTimeout(() => this.focusResetTarget());
   }
 
   protected closeResetDialog(): void {
     this.resetDialogOpen.set(false);
-    // Restaure le focus sur le déclencheur pour l'accessibilité clavier
     setTimeout(() => this.forgotBtnRef?.nativeElement.focus());
+  }
+
+  protected switchToConfirmStep(): void {
+    this.resetError.set(null);
+    this.resetStep.set('confirm');
+  }
+
+  protected switchToRequestStep(): void {
+    this.resetError.set(null);
+    this.resetStep.set('request');
+  }
+
+  protected submitResetRequest(): void {
+    this.resetError.set(null);
+    this.resetInfo.set(null);
+    if (this.resetRequestForm.invalid) {
+      this.resetRequestForm.markAllAsTouched();
+      this.resetError.set('Veuillez saisir votre numéro de téléphone ou votre e-mail.');
+      return;
+    }
+
+    const identifiant = this.resetRequestForm.controls.identifiant.value.trim();
+    this.resetSubmitting.set(true);
+
+    this.authService
+      .requestPasswordReset({ identifiant })
+      .pipe(finalize(() => this.resetSubmitting.set(false)))
+      .subscribe({
+        next: (res) => {
+          this.resetInfo.set(res.message);
+          this.resetStep.set('confirm');
+        },
+        error: (err: unknown) => {
+          this.resetError.set(this.authService.parseError(err).message);
+        },
+      });
+  }
+
+  protected submitResetConfirm(): void {
+    this.resetError.set(null);
+    if (this.resetConfirmForm.invalid) {
+      this.resetConfirmForm.markAllAsTouched();
+      this.resetError.set(
+        'Vérifiez le jeton et choisissez un mot de passe d\'au moins 8 caractères (majuscule, minuscule et chiffre).'
+      );
+      return;
+    }
+
+    const { token, nouveauMotDePasse } = this.resetConfirmForm.getRawValue();
+    this.resetSubmitting.set(true);
+
+    this.authService
+      .confirmPasswordReset({ token: token.trim(), nouveauMotDePasse })
+      .pipe(finalize(() => this.resetSubmitting.set(false)))
+      .subscribe({
+        next: (res) => {
+          this.toastService.success(res.message, 'Mot de passe réinitialisé');
+          this.closeResetDialog();
+        },
+        error: (err: unknown) => {
+          this.resetError.set(this.authService.parseError(err).message);
+        },
+      });
   }
 
   @HostListener('document:keydown.escape')
@@ -726,7 +903,7 @@ export class ConnexionComponent {
     if (!modal) {
       return;
     }
-    const focusable = modal.querySelector('.reset-modal__actions .sm-btn');
+    const focusable = modal.querySelector('input, .reset-modal__actions .sm-btn');
     (focusable as HTMLElement | null)?.focus({ preventScroll: true });
   }
 

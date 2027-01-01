@@ -22,10 +22,12 @@ export const jwtInterceptor: HttpInterceptorFn = (req, next) => {
     (environment.apiBaseUrl.length > 0 && req.url.startsWith(environment.apiBaseUrl));
 
   const token = authService.token();
-  const isLoginRequest = req.url.includes('/api/v1/auth/login');
+  const isPublicAuthRequest =
+    req.url.includes('/api/v1/auth/login') ||
+    req.url.includes('/api/v1/auth/reset-password/');
 
   const requestToSend =
-    isApiRequest && token && !isLoginRequest
+    isApiRequest && token && !isPublicAuthRequest
       ? req.clone({
           setHeaders: {
             Authorization: `Bearer ${token}`,
@@ -39,7 +41,7 @@ export const jwtInterceptor: HttpInterceptorFn = (req, next) => {
         error instanceof HttpErrorResponse &&
         error.status === 401 &&
         isApiRequest &&
-        !isLoginRequest &&
+        !isPublicAuthRequest &&
         !req.url.includes('/api/v1/auth/logout')
       ) {
         const loginRoute = getLoginRouteForRole(authService.userRole());
